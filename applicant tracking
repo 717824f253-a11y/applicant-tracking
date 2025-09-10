@@ -1,0 +1,195 @@
+package applicant_Tracking_System;
+import java.util.*;
+class Job {
+private int jobId;
+private String title;
+private String dept;
+private String location;
+private String status;
+public Job(int jobId, String title, String dept, String location, String status) {
+this.jobId = jobId;
+this.title = title;
+this.dept = dept;
+this.location = location;
+this.status = status;
+}
+public int getJobId() { return jobId; }
+public String getTitle() { return title; }
+public String getDept() { return dept; }
+public String getLocation() { return location; }
+public String getStatus() { return status; }
+public void setStatus(String status) { this.status = status; }
+@Override
+public String toString() {
+return "JobID: " + jobId + ", Title: " + title + ", Dept: " + dept + ", Location: " + location + ", Status: " + status;
+}
+}
+class Applicant {
+protected int appId;
+protected String name;
+protected String email;
+protected int experience;
+protected String skills;
+public Applicant(int appId, String name, String email, int experience, String skills) {
+this.appId = appId;
+this.name = name;
+this.email = email;
+this.experience = experience;
+this.skills = skills;
+}
+public int getAppId() { return appId; }
+public String getName() { return name; }
+public String getEmail() { return email; }
+public int getExperience() { return experience; }
+public String getSkills() { return skills; }
+public boolean evaluate() {
+return experience >= 1;
+}
+@Override
+public String toString() {
+return "AppID: " + appId + ", Name: " + name + ", Email: " + email + ", Exp: " + experience + ", Skills: " + skills;
+}
+}
+class TechApplicant extends Applicant {
+public TechApplicant(int appId, String name, String email, int experience, String skills) {
+super(appId, name, email, experience, skills);
+}
+@Override
+public boolean evaluate() {
+return experience >= 2 && skills.toLowerCase().contains("java");
+}
+}
+class NonTechApplicant extends Applicant {
+public NonTechApplicant(int appId, String name, String email, int experience, String skills) {
+super(appId, name, email, experience, skills);
+}
+@Override
+public boolean evaluate() {
+return experience >= 1 && skills.toLowerCase().contains("communication");
+}
+}
+class Application {
+private Job job;
+private Applicant applicant;
+private String stage;
+private int score;
+private String remarks;
+public Application(Job job, Applicant applicant) {
+this.job = job;
+this.applicant = applicant;
+this.stage = "Applied";
+this.score = applicant.evaluate() ? applicant.experience * 10 : 0;
+this.remarks = "";
+}
+public void advanceStage() {
+switch (stage) {
+case "Applied": stage = "Screening"; break;
+case "Screening": stage = "Interview"; break;
+case "Interview": stage = "Offer"; break;
+default: System.out.println("Final Stage Reached");
+}
+}
+public void setScoreAndRemarks(int score, String remarks) {
+this.score = score;
+this.remarks = remarks;
+}
+public String getStage() { return stage; }
+public int getScore() { return score; }
+public String getRemarks() { return remarks; }
+public Applicant getApplicant() { return applicant; }
+@Override
+public String toString() {
+return applicant + ", Stage: " + stage + ", Score: " + score + ", Remarks: " + remarks;
+}
+}
+class ATSService {
+private List<Job> jobs = new ArrayList<>();
+private List<Applicant> applicants = new ArrayList<>();
+List<Application> applications = new ArrayList<>();
+public void postJob(Job job) {
+jobs.add(job);
+}
+public void addApplicant(Applicant applicant) {
+applicants.add(applicant);
+}
+public void apply(int jobId, int appId) {
+Job job = jobs.stream().filter(j -> j.getJobId() == jobId).findFirst().orElse(null);
+Applicant applicant = applicants.stream().filter(a -> a.getAppId() == appId).findFirst().orElse(null);
+if (job != null && applicant != null) {
+applications.add(new Application(job, applicant));
+System.out.println("Application submitted.");
+} else {
+System.out.println("Invalid Job or Applicant ID");
+}
+}
+public void advanceApplications() {
+for (Application app : applications) {
+app.advanceStage();
+}
+}
+public void printApplications() {
+for (Application app : applications) {
+System.out.println(app);
+}
+}
+public List<Applicant> searchApplicants(String skill) {
+List<Applicant> result = new ArrayList<>();
+for (Applicant a : applicants) {
+if (a.getSkills().contains(skill)) result.add(a);
+}
+return result;
+}
+public List<Applicant> searchApplicants(int minExperience) {
+List<Applicant> result = new ArrayList<>();
+for (Applicant a : applicants) {
+if (a.getExperience() >= minExperience) result.add(a);
+}
+return result;
+}
+public void rankByScore() {
+applications.sort((a, b) -> b.getScore() - a.getScore());
+}
+public void showPipeline() {
+System.out.println("\n--- Ranked Applications ---");
+for (Application app : applications) {
+System.out.println(app);
+}
+}
+}
+public class ATSAppMain {
+public static void main(String[] args) {
+ATSService service = new ATSService();
+System.out.println("Posting Jobs...");
+service.postJob(new Job(1, "Java Developer", "IT", "Bangalore", "Open"));
+service.postJob(new Job(2, "HR Executive", "HR", "Chennai", "Open"));
+System.out.println("\nAdding Applicants...");
+service.addApplicant(new TechApplicant(101, "Alice", "alice@example.com", 2, "Java, Spring"));
+service.addApplicant(new NonTechApplicant(102, "Bob", "bob@example.com", 3, "Communication, Management"));
+service.addApplicant(new TechApplicant(103, "Charlie", "charlie@example.com", 1, "Python, Java"));
+System.out.println("\nSubmitting Applications...");
+service.apply(1, 101);
+service.apply(2, 102);
+service.apply(1, 103);
+System.out.println("\n--- Applications after applying ---");
+service.printApplications();
+System.out.println("\nRanking Applications by Score...");
+service.rankByScore();
+service.showPipeline();
+System.out.println("\nAdvancing Stages...");
+service.advanceApplications();
+service.printApplications();
+System.out.println("\nSearching Applicants with Skill 'Java'...");
+for (Applicant a : service.searchApplicants("Java")) {
+System.out.println(a);
+}
+System.out.println("\nSearching Applicants with 2+ Years Experience...");
+for (Applicant a : service.searchApplicants(2)) {
+System.out.println(a);
+}
+System.out.println("\nUpdating Score and Remarks for first Application...");
+if (!service.applications.isEmpty()) {
+service.applications.get(0).setScoreAndRemarks(95, "Excellent Candidate");
+}
+service.printApplications();
+}
+}
